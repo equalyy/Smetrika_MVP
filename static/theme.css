@@ -1,0 +1,101 @@
+/*
+ * Цвета «Сметрики» по DESIGN.md. Чёрная обложка, шапка и подвал общие.
+ * Переключатель theme.js меняет палитру рабочей области и посылает событие для Chart.js.
+ */
+:root {
+  color-scheme: dark;
+  --black: #000;
+  --white: #fff;
+  --canvas: var(--black);
+  --surface: #0d0d0d;
+  --surface-raised: #141414;
+  --highlight: #1f1f1f;
+  --ink: var(--white);
+  --body: #ccc;
+  --strong: #e6e6e6;
+  --muted: #999;
+  --border: #262626;
+  --underline: #3a3a3a;
+  --link: #c3d9f3;
+  --error: #ff8989;
+  --danger: #ff3046;
+  --disabled: #555;
+
+  /* Графики читают эти же переменные в app.js. Серии различаются ещё маркерами и штрихами. */
+  --chart-grid: var(--border);
+  --chart-label: var(--body);
+  --chart-full: var(--white);
+  --chart-other: #aaa;
+  --chart-missing: #535353;
+  --chart-label-missing: #aaa;
+  --chart-tooltip: #232323;
+  --chart-line-1: var(--white);
+  --chart-line-2: #acacac;
+  --chart-line-3: #858585;
+  --chart-line-4: #ddd;
+  --chart-line-5: #999;
+}
+
+/* Отражения на тёмном фоне. Шапка и обложка остаются тёмными при смене темы. */
+:root,
+.site-header,
+.comparison-hero {
+  --glass-base: rgb(255 255 255 / 8%);
+  --glass-edge: rgb(255 255 255 / 28%);
+  --glass-highlight: rgb(255 255 255 / 65%);
+  --glass-shadow:
+    inset 0 1px 3px #ffffff38, inset 0 -2px 6px #ffffff1a,
+    inset 2px 0 4px #ffffff12, inset -2px 0 4px #ffffff0f, 0 6px 16px #0003;
+}
+
+/* Дополнительный светлый режим для работы с таблицами и формами сохраняет прежний выбор. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --glass-base: rgb(255 255 255 / 34%);
+  --glass-edge: rgb(0 0 0 / 19%);
+  --glass-highlight: rgb(0 0 0 / 41%);
+  --glass-shadow:
+    inset 0 2px 4px #fff, inset 0 -3px 8px #00000012, 0 4px 12px #00000012;
+  --canvas: #f4f4f2;
+  --surface: #ececea;
+  --surface-raised: #e6e6e4;
+  --highlight: #dededc;
+  --ink: #101010;
+  --body: #373737;
+  --strong: #222;
+  --muted: #565656;
+  --border: #d3d3d1;
+  --underline: #929292;
+  --link: #254661;
+  --error: #a32032;
+  --chart-full: #111;
+  --chart-other: #616161;
+  --chart-missing: #aaa;
+  --chart-label-missing: #505050;
+  --chart-line-1: #111;
+  --chart-line-2: #505050;
+  --chart-line-3: #7a7a7a;
+  --chart-line-4: #313131;
+  --chart-line-5: #686868;
+}
+
+/* На обложке и в служебных полосах сохраняются чёрный фон и белая типографика. */
+.site-header,
+.comparison-hero,
+.site-footer {
+  color-scheme: dark;
+  --canvas: var(--black);
+  --ink: var(--white);
+  --body: #ccc;
+  --muted: #999;
+  --border: #262626;
+  --link: #c3d9f3;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+/* Иконка показывает действие кнопки: солнце включает светлую тему, луна возвращает тёмную. */
+[data-theme="light"] .theme-sun,
+[data-theme="dark"] .theme-moon {
+  display: none;
+}

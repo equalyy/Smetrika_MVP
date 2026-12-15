@@ -1,0 +1,202 @@
+{#
+Главная страница сравнения стоимости. Контекст готовит comparison() в app.py.
+Шаблон показывает готовые расчёты; формулы стоимости здесь не выполняются.
+#}{% extends 'base.html' %}
+{% block hero %}
+    {# Видна верхняя часть Centurion. Кадр и тень задаёт editorial.css, картинка хранится локально. #}
+    <section class="comparison-hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+            <h1 id="hero-title">Стоимость корзины</h1>
+            <p>Сравните цены в разных магазинах и узнайте, где выгоднее покупать.</p>
+            {% if basket %}
+                <a class="btn hero-button" href="#workspace">Сравнить цены {{ icon('arrow','arrow-down') }}</a>
+            {% else %}
+                <a class="btn hero-button" href="{{ url_for('baskets') }}">Создать корзину {{ icon('arrow') }}</a>
+            {% endif %}
+        </div>
+        <div class="hero-card">
+            <img src="{{ url_for('static',filename='images/smetrika-hero.webp') }}"
+                 width="1536" height="1024" alt="Чёрная карта American Express Centurion" fetchpriority="high">
+        </div>
+    </section>
+{% endblock %}
+{% block content %}
+    {# Пустое состояние предлагает создать корзину или загрузить собственные данные. #}
+    {% if not basket %}
+        <div class="empty">
+            <h2>Корзин пока нет</h2>
+            <p>Создайте первую корзину или загрузите сохранённые продукты и цены из файла.</p>
+            <div class="empty-actions">
+                <a class="btn" href="{{ url_for('baskets') }}">Создать корзину {{ icon('plus') }}</a>
+                <a class="text-link" href="{{ url_for('transfer') }}">Импортировать данные {{ icon('arrow') }}</a>
+            </div>
+        </div>
+    {% else %}
+        {{ filters(baskets,basket,start,end) }}
+        {# Карточки: минимальная полная сумма, экономия между полными вариантами и изменение минимума.
+        #}<section class="stats-grid" aria-label="Итоги сравнения">
+            <article class="stat-card best-card">
+                <div class="stat-label">Самая выгодная корзина</div>
+                <div class="stat-value">
+                    {{ best.total|money if best else '—' }} <small>{{ currency.symbol }}</small>
+                </div>
+                <div class="stat-bottom">
+                    {% if best %}
+                        <strong>{{ best.name }}</strong> · Полная корзина
+                    {% else %}
+                        Пока нет полных корзин
+                    {% endif %}
+                </div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-label">Возможная экономия</div>
+                <div class="stat-value">
+                    {{ saving|money }} <small>{{ currency.symbol }}</small>
+                </div>
+                <div class="stat-bottom muted">
+                    {% if full|length > 1 %}
+                        Разница между максимумом и минимумом
+                    {% else %}
+                        Нужны цены двух полных корзин
+                    {% endif %}
+                </div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-label">Изменение за период</div>
+                <div class="stat-value">
+                    {{ delta.percent|signed if delta else '—' }}<small>%</small>
+                    {% if delta %}
+                        <span class="change-badge">{{ delta.amount|amount_signed }} {{ currency.symbol }}</span>
+                    {% endif %}
+                </div>
+                <div class="stat-bottom muted">{{ start|day }} — {{ end|day }} · минимум по магазинам</div>
+            </article>
+        </section>
+        {# Слева диаграмма, справа рейтинг; неполные магазины подписаны и не становятся победителем.
+        #}<div class="analysis-grid">
+            <section class="panel comparison-chart">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Стоимость по магазинам</h2>
+                        <p>
+                            {{ basket.name }} <span class="middot">·</span> {{ end|day }}
+                        </p>
+                    </div>
+                    <span class="unit-tag">{{ currency.symbol }} / корзина</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="comparison-chart"
+                            aria-label="Столбчатый график стоимости по магазинам"
+                            role="img"></canvas>
+                </div>
+                <div class="chart-legend">
+                    <span><i class="legend-key best"></i>Самая выгодная</span>
+                    <span><i class="legend-key"></i>Полная корзина</span>
+                    <span><i class="legend-key partial"></i>Неполная корзина</span>
+                </div>
+            </section>
+            <section class="panel store-panel">
+                <div class="panel-heading">
+                    <h2>Рейтинг магазинов</h2>
+                    <span class="count-tag">{{ full|length }} из {{ rows|length }}</span>
+                </div>
+                <p class="section-caption">По стоимости полной корзины</p>
+                {% for row in rows|sort(attribute='total')|sort(attribute='complete',reverse=true) %}
+                    <div class="store-row {{ 'winner' if best and row.id == best.id }}">
+                        <span class="store-rank">{{ '%02d'|format(loop.index) if row.complete else '—' }}</span>
+                        <div class="store-info">
+                            <strong>{{ row.name }}</strong><small>
+                                {% if row.complete %}
+                                    {{ row.lines|length }} из {{ row.lines|length }} продуктов
+                                {% else %}
+                                    {{ 'Нет цен · ' ~ row.missing|length if row.lines else 'Корзина пуста' }}
+                                {% endif %}
+                            </small>
+                        </div>
+                        <div class="store-total">
+                            <strong>{{ row.total|money if row.known_count else '—' }} {{ currency.symbol }}</strong>
+                            {% if best and row.id == best.id %}
+                                <small class="good">{{ icon("check") }} Выгоднее всего</small>
+                            {% elif not row.complete %}
+                                <small class="warning">Неполная</small>
+                            {% elif best %}
+                                <small class="muted">+{{ (row.total-best.total)|money }} {{ currency.symbol }}</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+                <div class="info-note">
+                    {{ icon("info") }}<span>Магазины с пропущенными ценами исключены из рейтинга.</span>
+                </div>
+            </section>
+        </div>
+        {# Подробная таблица раскрывает стоимость каждой позиции по магазинам.
+        #}<section class="panel detail-panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Состав корзины</h2>
+                    <p>Стоимость продуктов с учётом выбранного количества</p>
+                </div>
+                <a class="text-link" href="{{ url_for('baskets',basket=basket.id) }}">Редактировать {{ icon("arrow") }}</a>
+            </div>
+            {% if rows and rows[0].lines %}
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Продукт</th>
+                                <th class="quantity-cell">Количество</th>
+                                {% for row in rows %}
+                                    <th class="number">
+                                        {{ row.name }}
+                                        {% if best and row.id == best.id %}<span class="table-best">ВЫГОДНЕЕ</span>{% endif %}
+                                    </th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in rows[0].lines %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ item.name }}</strong>
+                                    </td>
+                                    <td class="muted">{{ item.quantity|qty }} {{ item.unit }}</td>
+                                    {% set idx = loop.index0 %}
+                                    {% for row in rows %}
+                                        <td class="number {{ 'best-column' if best and row.id == best.id }}">
+                                            {% if row.lines[idx].cost is not none %}
+                                                {{ row.lines[idx].cost|money }} <span class="currency">{{ currency.symbol }}</span>
+                                            {% else %}
+                                                <span class="missing-price">Нет цены</span>
+                                            {% endif %}
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="2">Итого за корзину</td>
+                                {% for row in rows %}
+                                    <td class="number {{ 'best-column' if best and row.id == best.id }}">
+                                        {{ row.total|money }} {{ currency.symbol }}
+                                        {% if not row.complete %}<small>Известные позиции</small>{% endif %}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty compact">
+                    <p>Добавьте продукты в корзину и создайте магазины для сравнения.</p>
+                </div>
+            {% endif %}
+            <div class="panel-footnote">
+                {{ icon("clock") }} Для расчёта взяты последние цены на {{ end|day }} или раньше. Суммы показаны в {{ currency.code }}. Базовые цены хранятся в RUB.
+            </div>
+        </section>
+        {# JSON безопасно формирует фильтр tojson; static/app.js использует его для Chart.js.
+        #}<script id="chart-data" type="application/json">{{ chart|tojson }}</script>
+    {% endif %}
+{% endblock %}

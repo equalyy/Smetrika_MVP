@@ -1,0 +1,8 @@
+# Локальные библиотеки, базы, секреты и временные файлы исключены из публикации в Git.
+.venv/
+.venv-backup-*/
+__pycache__/
+.pytest_cache/
+instance/
+*.sqlite3
+.env

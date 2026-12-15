@@ -1,0 +1,433 @@
+/*
+ * Верхнее меню, главный экран и подвал «Сметрики».
+ * Используются локальные шрифты первого сайта. Фотография есть только на главной.
+ */
+
+/* Название центрируется относительно окна независимо от длины текста по бокам. */
+.site-header {
+  position: relative;
+  z-index: 3;
+  padding: 12px var(--gutter);
+}
+.nav-shell {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 56px;
+}
+.brand-wordmark {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 12px 0 12px 6px;
+  font: 400 17px/1.2 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 6px;
+  color: var(--ink);
+}
+.nav-toggle,
+.basket-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  grid-row: 1;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 20px;
+  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-size: 12px;
+}
+.nav-toggle {
+  display: none;
+  grid-column: 1;
+  justify-self: start;
+}
+.basket-shortcut {
+  grid-column: 3;
+  justify-self: end;
+  justify-content: flex-end;
+}
+.basket-shortcut .icon {
+  width: 22px;
+  height: 22px;
+}
+.menu-lines {
+  display: grid;
+  gap: 6px;
+  width: 24px;
+}
+.menu-lines::before,
+.menu-lines::after {
+  content: "";
+  height: 1px;
+  background: currentColor;
+  transition: transform 160ms ease;
+}
+[aria-expanded="true"] .menu-lines::before {
+  transform: translateY(3.5px) rotate(45deg);
+}
+[aria-expanded="true"] .menu-lines::after {
+  transform: translateY(-3.5px) rotate(-45deg);
+}
+
+/* Без JavaScript все ссылки остаются в потоке, кнопка появляется после запуска navigation.js. */
+#main-navigation {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  background: var(--black);
+}
+[data-nav-ready] .nav-toggle {
+  display: inline-flex;
+}
+[data-nav-ready] .nav-toggle[aria-expanded="false"] + #main-navigation {
+  display: none;
+}
+/* Пока меню открыто, фон за списком приглушён, область вне списка закрывает его по нажатию. */
+.site-header:has(.nav-toggle[aria-expanded="true"])::before {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(100dvh - 80px);
+  background: rgb(0 0 0 / 78%);
+}
+[data-nav-ready] #main-navigation {
+  position: absolute;
+  inset: 100% auto auto 0;
+  width: min(100%, 440px);
+  max-height: calc(100dvh - 80px);
+  overflow: auto;
+  padding: 0 40px 32px var(--gutter);
+  border: 1px solid var(--border);
+  border-left: none;
+}
+#main-navigation .nav-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 60px;
+  color: var(--body);
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+}
+#main-navigation .nav-link:is([aria-current], :hover, :focus-visible) {
+  color: var(--ink);
+}
+#main-navigation .nav-link .icon {
+  opacity: 0;
+}
+#main-navigation .nav-link:is([aria-current], :hover, :focus-visible) .icon {
+  opacity: 1;
+}
+
+/* Заголовок и одно действие над картой. Высота учитывает экран ноутбука. */
+.comparison-hero {
+  padding-top: clamp(52px, 8vh, 108px);
+  text-align: center;
+}
+.hero-copy {
+  padding: 0 var(--gutter);
+  text-wrap: balance;
+}
+.hero-copy h1 {
+  font-size: clamp(40px, 4.65vw, 64px);
+  line-height: 1.1;
+  letter-spacing: 4px;
+}
+.hero-copy p {
+  margin: 20px auto 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--body);
+}
+.hero-copy .hero-button {
+  margin-top: 32px;
+  padding: 14px 32px;
+  letter-spacing: 2.5px;
+  font-size: 13px;
+  gap: 20px;
+}
+.hero-button .icon {
+  width: 20px;
+  height: 20px;
+}
+.arrow-down {
+  transform: rotate(90deg);
+}
+
+/* Обрезка нижней части карты идёт по границе разделов. Тень только на изображении:
+   слева меньше видимого света, справа полностью сохраняются блики металлического края. */
+.hero-card {
+  width: min(72%, 106vh, 1060px);
+  aspect-ratio: 2.32;
+  overflow: hidden;
+  margin: clamp(24px, 4vh, 56px) auto 0;
+}
+.hero-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 38%),
+    rgb(0 0 0 / 84%) 54%,
+    #000 93%
+  );
+}
+
+/* Вторая строка остаётся у результатов. Валюта и тема доступны на любой странице. */
+.toolbar {
+  border-block: 1px solid var(--border);
+  background: var(--canvas);
+}
+.toolbar-inner,
+.tabs,
+.topbar-actions {
+  display: flex;
+  align-items: center;
+}
+.toolbar-inner {
+  justify-content: space-between;
+  gap: 20px;
+}
+.tabs {
+  gap: clamp(20px, 2.75vw, 48px);
+  min-width: 0;
+}
+.tabs .nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 76px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 1.6px;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tabs .nav-link:is([aria-current], :hover, :focus-visible) {
+  color: var(--ink);
+}
+.tabs .nav-link[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--ink);
+}
+.topbar-actions {
+  flex-shrink: 0;
+  gap: 16px;
+}
+.theme-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--ink);
+}
+[data-nav-ready] .theme-toggle {
+  display: flex;
+}
+.rate-caption {
+  text-align: right;
+  font-size: 13px;
+  margin-bottom: 24px;
+}
+
+/* Ссылки подвала сгруппированы по задачам. Внизу остаются сведения о хранении данных. */
+.site-footer {
+  padding: 64px 0 48px;
+  border-top: 1px solid var(--border);
+}
+.footer-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
+}
+.footer-links h2 {
+  margin-bottom: 18px;
+  font: 400 12px/1.4 var(--text);
+  letter-spacing: 2px;
+}
+.footer-links a {
+  display: block;
+  width: fit-content;
+  margin-block: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.footer-links a:hover {
+  color: var(--ink);
+}
+.footer-note {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 44px;
+  padding: 24px 0 40px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+.site-footer .brand-wordmark {
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+/* Переключатель разделов нужен только на узких экранах, когда полная строка не помещается. */
+.section-toggle,
+.tabs .nav-link[data-section="currencies"] {
+  display: none;
+}
+@media (max-width: 1160px) {
+  .tabs {
+    gap: 22px;
+  }
+  .tabs .nav-link {
+    letter-spacing: 1.1px;
+    min-height: 64px;
+    outline-offset: -2px;
+  }
+  .tabs .nav-link[aria-current]::after {
+    bottom: 0;
+  }
+  .topbar-actions {
+    gap: 8px;
+  }
+}
+@media (max-width: 1023px) {
+  .toolbar {
+    position: relative;
+    z-index: 2;
+  }
+  .toolbar-inner {
+    min-height: 64px;
+    gap: 12px;
+  }
+  .tabs {
+    flex-wrap: wrap;
+    gap: 0 18px;
+  }
+  .tabs .nav-link {
+    min-height: 44px;
+  }
+  [data-nav-ready] .section-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 14px;
+    color: var(--ink);
+    text-transform: uppercase;
+    text-align: left;
+    letter-spacing: 1.5px;
+    font-size: 11px;
+  }
+  .section-toggle .icon {
+    width: 16px;
+    height: 16px;
+  }
+  .section-toggle[aria-expanded="true"] .icon {
+    transform: rotate(180deg);
+  }
+  [data-nav-ready] .section-toggle[aria-expanded="false"] + .tabs {
+    display: none;
+  }
+  [data-nav-ready] .tabs {
+    position: absolute;
+    inset: 100% 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    overflow-y: auto;
+    max-height: calc(100dvh - 72px);
+    padding: 12px var(--gutter) 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--canvas);
+  }
+  [data-nav-ready] .tabs .nav-link {
+    min-height: 48px;
+  }
+  .tabs .nav-link[data-section="currencies"] {
+    display: flex;
+  }
+  .hero-card {
+    width: min(86%, 106vh);
+  }
+  .footer-links {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 767px) {
+  .site-header {
+    padding-block: 6px;
+  }
+  .brand-wordmark {
+    font-size: 15px;
+    letter-spacing: 5px;
+  }
+  .nav-toggle,
+  .basket-shortcut {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .menu-lines {
+    width: 20px;
+  }
+  .nav-caption {
+    display: none;
+  }
+  [data-nav-ready] #main-navigation {
+    width: 100%;
+    max-height: calc(100dvh - 68px);
+    padding-inline: var(--gutter);
+    border-right: 0;
+  }
+  .comparison-hero {
+    padding-top: clamp(48px, 9svh, 84px);
+  }
+  .hero-copy h1 {
+    font-size: clamp(28px, 8.5vw, 40px);
+    letter-spacing: 2px;
+    line-height: 1.2;
+  }
+  .hero-copy p {
+    font-size: 15px;
+    max-width: 410px;
+  }
+  .hero-copy .hero-button {
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-top: 26px;
+    padding: 12px 24px;
+  }
+  .hero-card {
+    width: 96%;
+    margin-top: 40px;
+  }
+  .topbar-actions {
+    border-left: 1px solid var(--border);
+    padding-left: 10px;
+  }
+  .site-footer {
+    padding-block: 48px 32px;
+  }
+  .footer-note {
+    flex-direction: column;
+    margin-top: 32px;
+    gap: 8px;
+  }
+}
+@media (max-width: 479px) {
+  .footer-links {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}

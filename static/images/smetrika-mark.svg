@@ -1,0 +1,7 @@
+<!-- Знак «Сметрики» для вкладки браузера: монохромная корзина на чёрном фоне. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <path fill="#000" d="M0 0h40v40H0z"/>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <path d="M8 16h24l-3 15H11L8 16ZM14 16l6-9 6 9M17 21v5m6-5v5"/>
+  </g>
+</svg>

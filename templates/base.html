@@ -1,0 +1,219 @@
+{#
+Общий каркас сайта: SVG-иконки, макросы форм, меню, темы и подключение ресурсов.
+Остальные страницы наследуют block content. Данные передаёт app.py.
+Комментарии Jinja удаляются сервером и не отображаются в браузере.
+#}{# Макрос icon выбирает SVG по имени; один набор иконок используется всеми страницами.
+#}{% macro icon(name, cls='') -%}
+    <svg class="icon {{ cls }}"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="1.45"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         aria-hidden="true">
+        {% if name == 'basket' %}
+            <path d="M3 9h18l-2 11H5L3 9Z M7 9l4-6m6 6-4-6M9 13v3m6-3v3" />
+        {% elif name == 'bag' %}
+            <path d="M4.5 7.5h15L21 21H3L4.5 7.5Z M8.5 9V6a3.5 3.5 0 0 1 7 0v3" />
+        {% elif name == 'compare' %}
+            <rect x="3" y="12" width="4" height="8" rx="1" /><rect x="10" y="5" width="4" height="15" rx="1" /><rect x="17" y="9" width="4" height="11" rx="1" />
+        {% elif name == 'store' %}
+            <path d="M3 10V7l2-4h14l2 4v3M4 10v11h16V10M9 21v-7h6v7" />
+            <path d="M3 7h18M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+        {% elif name == 'trend' %}
+            <path d="M3 3v18h18M6 15l5-5 4 3 6-8m-5 0h5v5" />
+        {% elif name == 'arrow' %}
+            <path d="M5 12h14m-5-5 5 5-5 5" />
+        {% elif name == 'down' %}
+            <path d="m6 9 6 6 6-6" />
+        {% elif name == 'plus' %}
+            <path d="M12 5v14M5 12h14" />
+        {% elif name == 'check' %}
+            <path d="m5 12 4 4L19 6" />
+        {% elif name == 'clock' %}
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+        {% elif name == 'info' %}
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v6m0-10v.1" />
+        {% elif name == 'trash' %}
+            <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+        {% elif name == 'wallet' %}
+            <rect x="3" y="5" width="18" height="15" rx="3" />
+            <path d="M3 8h18m-5 5h5m-5 0v3h5" />
+        {% elif name == 'leaf' %}
+            <path d="M5 19C-2 7 10 2 21 3c0 13-6 19-14 13m-2 5L16 9" />
+        {% endif %}
+    </svg>
+{%- endmacro %}
+{# Вывод ошибки конкретной формы; ключ совпадает с action обработчика в app.py.
+#}{% macro error(key) %}
+    {% if errors.get(key) %}<p class="field-error" role="alert">{{ errors[key] }}</p>{% endif %}
+{% endmacro %}
+{# Скрытое поле CSRF добавляется в изменяющие формы для проверки сессии.
+#}{% macro token() %}
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+{% endmacro %}
+{# Общий GET-фильтр: корзина, исходная и конечная даты в адресе страницы.
+#}{% macro filters(baskets,basket,start,end) %}
+    {# После выбора дат возвращаемся к фильтрам под изображением. #}
+    <form class="filters" method="get"{% if nav == 'comparison' %} action="#workspace"{% endif %}>
+        <label class="basket-filter">
+            <span>Корзина</span>
+            <select name="basket" aria-label="Выберите корзину">
+                {% for b in baskets %}
+                    <option value="{{ b.id }}" {{ 'selected' if basket and b.id == basket.id }}>{{ b.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            <span>Сравнить с</span>
+            <input type="date" name="start" value="{{ start }}" required>
+        </label>
+        <span class="date-arrow">{{ icon("arrow") }}</span>
+        <label>
+            <span>На дату</span>
+            <input type="date" name="date" value="{{ end }}" required>
+        </label>
+        <button class="btn btn-dark" type="submit">Применить {{ icon("arrow") }}</button>
+    </form>
+{% endmacro %}
+{# Меню и строка разделов используют одни и те же адреса и текущее состояние Flask. #}
+{% set sections = {
+    'comparison':'Сравнение', 'dynamics':'Динамика', 'baskets':'Мои корзины',
+    'prices':'Магазины и цены', 'delivery':'Доставка', 'transfer':'Перенос данных',
+    'currencies':'Валюты и курсы'
+} %}
+{% macro section_link(endpoint, expanded=false) %}
+    {# На главной сохраняем текущие даты и выбранную корзину, если нажали «Сравнение». #}
+    <a href="{{ '#workspace' if endpoint == nav == 'comparison' else url_for(endpoint, _anchor='workspace' if endpoint == 'comparison' else none) }}"
+       class="nav-link{{ ' currency-nav-settings' if expanded and endpoint == 'currencies' }}"
+       data-section="{{ endpoint }}"
+       {% if nav == endpoint %}aria-current="page"{% endif %}>
+        {{ sections[endpoint] }}{% if expanded %}{{ icon("arrow") }}{% endif %}
+    </a>
+{% endmacro %}
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <meta name="theme-color" content="#000000">
+        {# Локальный SVG-знак отображается на вкладке браузера вместе с названием сайта. #}
+        <link rel="icon" type="image/svg+xml" href="{{ url_for('static',filename='images/smetrika-mark.svg') }}">
+        <link rel="preload" href="{{ url_for('static',filename='fonts/manrope-cyrillic.woff2') }}" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="{{ url_for('static',filename='fonts/InterVariable.woff2') }}" as="font" type="font/woff2" crossorigin>
+        {# Тема загружается до отображения страницы, чтобы сразу учесть сохранённый выбор. #}
+        <script src="{{ url_for('static',filename='theme.js') }}"></script>
+        <title>{% block title %}Сравнение{% endblock %} · Сметрика</title>
+        {# Разделяем палитру, рабочие экраны, общую навигацию и оформление заявок. #}
+        <link rel="stylesheet" href="{{ url_for('static',filename='theme.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static',filename='editorial.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static',filename='commerce.css') }}">
+        <script defer src="{{ url_for('static',filename='navigation.js') }}"></script>
+        <script defer src="{{ url_for('static',filename='currency.js') }}"></script>
+        <script defer src="{{ url_for('static',filename='vendor/chart.umd.js') }}"></script>
+        <script defer src="{{ url_for('static',filename='app.js') }}"></script>
+    </head>
+    <body>
+        {# Ссылка появляется при фокусе с клавиатуры и позволяет пропустить повторяющуюся навигацию. #}
+        <a class="skip-link" href="#main-content">К содержимому</a>
+        <header class="site-header">
+            <div class="nav-shell">
+                {# Полное меню раскрывается слева на любой ширине. Без скриптов ссылки видны сразу. #}
+                <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Открыть меню" aria-controls="main-navigation" aria-expanded="false">
+                    <span class="menu-lines" aria-hidden="true"></span><span class="nav-caption">Меню</span>
+                </button>
+                <nav id="main-navigation" aria-label="Главная навигация">
+                    {% for endpoint in sections %}{{ section_link(endpoint,true) }}{% endfor %}
+                </nav>
+                {# Название «Сметрика» объединяет смету и метрики. По нажатию открывается первый экран. #}
+                <a class="brand-wordmark" href="{{ url_for('comparison') }}" aria-label="Сметрика — главная">Сметрика</a>
+                <a class="basket-shortcut" href="{{ url_for('baskets') }}" aria-label="Мои корзины">
+                    <span class="nav-caption">Мои корзины</span>{{ icon("bag") }}
+                </a>
+            </div>
+        </header>
+        {# Обложка есть только на главной. Рабочие страницы открываются сразу на данных. #}
+        {% block hero %}{% endblock %}
+        <div id="workspace">
+            <div class="toolbar">
+                <div class="container toolbar-inner">
+                    {# На узком экране текущий раздел раскрывает тот же список без обрезанных вкладок. #}
+                    <button class="section-toggle" id="section-toggle" type="button" aria-controls="sections" aria-expanded="false">
+                        {{ sections.get(nav, 'Разделы') }} {{ icon('down') }}
+                    </button>
+                    <nav class="tabs" id="sections" aria-label="Разделы приложения">
+                        {% for endpoint in sections %}{{ section_link(endpoint) }}{% endfor %}
+                    </nav>
+                    {# Переключается валюта отображения. Форма защищена тем же CSRF, что и остальные действия. #}
+                    <div class="topbar-actions">
+                        <a class="currency-settings" href="{{ url_for('currencies') }}" {% if nav == 'currencies' %}aria-current="page"{% endif %}>Курсы</a>
+                        <form method="post" action="{{ url_for('select_currency') }}" class="currency-bar" id="currency-form">
+                            {{ token() }}
+                            <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}{{ '#workspace' if nav == 'comparison' }}">
+                            <div class="currency-picker">
+                                <select name="currency" aria-label="Валюта отображения">
+                                    {% for option in available_currencies %}
+                                        <option value="{{ option.code }}" {{ 'selected' if option.code == currency.code }} {% if option.rate is none %}disabled{% endif %}>{{ option.code }}</option>
+                                    {% endfor %}
+                                </select>
+                                {{ icon("down") }}
+                            </div>
+                            <button class="currency-apply" type="submit" aria-label="Применить валюту">{{ icon('check') }}</button>
+                        </form>
+                        {# Переключателем, его подсказкой и доступным названием управляет theme.js. #}
+                        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Включить светлую тему" aria-pressed="true">
+                            <svg class="icon theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true">
+                                <circle cx="12" cy="12" r="4" />
+                                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" />
+                            </svg>
+                            <svg class="icon theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true">
+                                <path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <main class="container" id="main-content">
+                {% if currency.code != 'RUB' %}
+                    <p class="rate-caption">
+                        <a class="text-link" href="{{ url_for('currencies') }}">Ручной курс</a> · 1 {{ currency.code }} = {{ currency.rate|rate }} ₽
+                    </p>
+                {% endif %}
+                {% with messages=get_flashed_messages(with_categories=true) %}
+                    {% for category,message in messages %}
+                        <div class="flash {{ category }}" role="status">{{ icon("info") }}{{ message }}</div>
+                    {% endfor %}
+                {% endwith %}
+                {# Здесь появится содержимое конкретного дочернего шаблона. #}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+        {# Подвал сохраняет пометку о вымышленных данных и пояснение локального хранения. #}
+        <footer class="site-footer">
+            <div class="container">
+                <div class="footer-links">
+                    {% for group, links in [
+                        ('Анализ',['comparison','dynamics']), ('Покупки',['baskets','prices']),
+                        ('Сервис',['delivery','currencies']), ('Данные',['transfer'])
+                    ] %}
+                        <div>
+                            <h2>{{ group }}</h2>
+                            {% for endpoint in links %}{{ section_link(endpoint) }}{% endfor %}
+                            {% if group == 'Данные' %}<a class="nav-link" href="{{ url_for('transfer',_anchor='examples') }}">Примеры файлов</a>{% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="footer-note">
+                    <span>Данные хранятся на вашем устройстве.</span>
+                    <span>Учебный проект. Демонстрационные магазины и цены вымышлены.</span>
+                </div>
+                <a class="brand-wordmark" href="{{ url_for('comparison') }}">Сметрика</a>
+            </div>
+        </footer>
+    </body>
+</html>

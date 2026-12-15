@@ -1,0 +1,1211 @@
+/*
+ * Базовая структура и оформление всех страниц: размеры, сетки, формы и таблицы.
+ * Цвета заданы в theme.css, обложка, шапка и подвал в editorial.css.
+ * Блоки @media внизу адаптируют ту же разметку к ноутбуку и телефону.
+ */
+/* Локальные шрифты: браузер загружает файлы из static/fonts без внешнего сервиса. */
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("fonts/manrope-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("fonts/manrope-cyrillic.woff2") format("woff2");
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: Inter;
+  src: url("fonts/InterVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Общие размеры страницы. Manrope отвечает за заголовки, Inter за подписи, числа и текст. */
+:root {
+  --text: Inter, system-ui, "Segoe UI", sans-serif;
+  --display: Manrope, var(--text);
+  --gutter: clamp(20px, 4vw, 72px);
+  --space: clamp(24px, 3.2vw, 40px);
+  --section: clamp(56px, 7vw, 96px);
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--body);
+  font: 400 16px/1.5 var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+p,
+form {
+  margin: 0;
+}
+strong,
+b,
+th {
+  font-weight: 400;
+}
+strong {
+  color: var(--ink);
+}
+h1,
+h2,
+h3 {
+  color: var(--ink);
+  text-transform: uppercase;
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-size: clamp(30px, 4vw, 48px);
+  line-height: 1.15;
+  letter-spacing: 3px;
+}
+h2 {
+  font-size: clamp(18px, 1.55vw, 22px);
+  letter-spacing: 1.5px;
+}
+h3 {
+  font-size: 17px;
+  letter-spacing: 1.25px;
+}
+p {
+  overflow-wrap: anywhere;
+}
+.container {
+  width: min(1280px, 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+main {
+  padding-block: clamp(40px, 5vw, 72px) clamp(72px, 9vw, 120px);
+}
+.page-heading {
+  margin-bottom: clamp(36px, 4.5vw, 64px);
+}
+.page-heading p {
+  max-width: 760px;
+  margin-top: 16px;
+}
+.muted,
+small {
+  color: var(--muted);
+}
+
+/* Общие состояния ссылок и элементов управления, включая видимый фокус с клавиатуры. */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+button,
+select {
+  cursor: pointer;
+}
+:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 4px;
+}
+.skip-link {
+  position: absolute;
+  top: -150px;
+  z-index: 4;
+  padding: 12px 24px;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.skip-link:focus {
+  top: 8px;
+  left: 8px;
+}
+/* Одинаковые размеры встроенных SVG-иконок из макроса icon в base.html. */
+.icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+/* Общее оформление Liquid Glass для кнопок, включая ссылки на скачивание.
+   Полупрозрачная основа, мягкая тень и отражения работают и без размытия фона. */
+button,
+.btn,
+.basket-shortcut,
+input[type="file"]::file-selector-button {
+  position: relative;
+  color: var(--ink);
+  border-radius: 9999px;
+  border: 1px solid var(--glass-edge);
+  background:
+    radial-gradient(ellipse 75% 90% at 22% -15%, #ffffff38, transparent 80%),
+    radial-gradient(ellipse 55% 65% at 84% 120%, #ffffff47, transparent 88%),
+    linear-gradient(135deg, #ffffff10, transparent 54%, #ffffff08),
+    var(--glass-base);
+  box-shadow: var(--glass-shadow);
+  transition:
+    background-color 200ms ease,
+    transform 180ms ease,
+    border-color 180ms ease;
+}
+
+/* Чёткая кромка по периметру. Внутренность маски прозрачна, текст и значки остаются резкими. */
+@supports (mask-composite: exclude) {
+  :is(button, .btn, .basket-shortcut)::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(
+      158deg,
+      #fff5,
+      #fffe 10%,
+      #fff1 34%,
+      transparent 58%,
+      #fff3 73%,
+      #fffc 91%,
+      #fff2
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+:is(button, .btn, .basket-shortcut):not(.icon-button) {
+  -webkit-backdrop-filter: blur(14px) saturate(155%);
+  backdrop-filter: blur(14px) saturate(155%);
+}
+/* На сенсорном экране достаточно обратной связи при нажатии.
+   На компьютере положение блика внутри кнопки задаёт app.js. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(button, .btn, .basket-shortcut):not(:disabled)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 84px 40px at var(--glint-x, 50%) 0%,
+      #fff5,
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+  :is(button, .btn, .basket-shortcut):not(:disabled):hover::after {
+    opacity: 1;
+  }
+  :is(button, .btn, .basket-shortcut):not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+}
+:is(button, .btn, .basket-shortcut):not(:disabled):is(:hover, :focus-visible) {
+  border-color: var(--glass-highlight);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, .btn, .basket-shortcut):not(:disabled):active {
+    transform: scale(0.97);
+  }
+}
+/* В режиме повышенной контрастности видны системная рамка и подпись. */
+@media (forced-colors: active) {
+  :is(button, .btn, .basket-shortcut)::before,
+  :is(button, .btn, .basket-shortcut)::after {
+    display: none;
+  }
+  button,
+  .btn,
+  .basket-shortcut {
+    border-color: ButtonText;
+  }
+}
+
+/* Размеры основных действий и круглых кнопок с одной иконкой. */
+.btn,
+.icon-button,
+.currency-apply {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 12px 24px;
+  font-size: 12px;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  line-height: 1.5;
+  text-align: center;
+}
+.btn .icon,
+.icon-button .icon {
+  width: 17px;
+  height: 17px;
+}
+.icon-button,
+.currency-apply {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+button.icon-button:hover:not(:disabled) {
+  border-color: var(--error);
+  color: var(--error);
+}
+.text-link {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  font-size: 14px;
+}
+.text-link:hover {
+  color: var(--ink);
+}
+.text-link .icon {
+  width: 17px;
+  height: 17px;
+  margin-left: 4px;
+}
+
+/* Сетки рабочих экранов. min-width не даёт таблицам, спискам и длинным названиям расширить страницу. */
+.manage-grid,
+.price-forms,
+.analysis-grid,
+.catalog-forms {
+  display: grid;
+  align-items: start;
+  gap: var(--space);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.analysis-grid {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+.price-forms {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+.catalog-forms {
+  grid-template-columns: 1fr;
+  min-width: 0;
+}
+.panel {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  --pad: clamp(20px, 2.2vw, 32px);
+}
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: var(--pad);
+}
+.panel-heading > div {
+  min-width: 0;
+}
+.panel-heading p,
+.section-caption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.section-caption {
+  margin: calc(8px - var(--pad)) var(--pad) 24px;
+}
+.detail-panel {
+  margin-top: var(--section);
+}
+.unit-tag,
+.count-tag,
+.stat-label,
+.transfer-summary span,
+.order-status {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.count-tag,
+.unit-tag {
+  white-space: nowrap;
+}
+
+/* Подчёркнутые поля сохраняют видимые подписи, обязательность и клавиатурный фокус. */
+label {
+  display: block;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+label:focus-within,
+.required {
+  color: var(--ink);
+}
+input:not([type="hidden"]),
+select,
+textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-bottom: 1px solid var(--underline);
+  border-radius: 0;
+  padding: 10px 0;
+  background: transparent;
+  color: var(--ink);
+  font: 400 16px/1.5 var(--text);
+  letter-spacing: 0;
+  text-transform: none;
+  text-overflow: ellipsis;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 0;
+  border-bottom-color: var(--ink);
+  border-bottom-width: 2px;
+  padding-bottom: 9px;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+input[type="date"] {
+  font-variant-numeric: tabular-nums;
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button {
+  margin-right: 14px;
+  padding: 9px 16px;
+  font: 400 13px/1.45 var(--text);
+  cursor: pointer;
+}
+option {
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+option:disabled {
+  color: var(--muted);
+}
+textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+.stack-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 22px;
+  padding: var(--pad);
+}
+.panel-heading + .stack-form {
+  padding-top: 0;
+}
+.stack-form > :is(label, .form-row, .field-error) {
+  width: 100%;
+}
+.stack-form > .btn {
+  margin-top: 4px;
+}
+.stack-form p {
+  line-height: 1.65;
+}
+.form-row,
+.inline-filters {
+  display: flex;
+  gap: 24px;
+  min-width: 0;
+  align-items: end;
+}
+.form-row label,
+.inline-filters select {
+  flex: 1;
+}
+.form-row .unit-field {
+  flex: 0 0 96px;
+}
+.inline-filters {
+  flex: 0 1 540px;
+}
+.form-help,
+.field-error,
+.info-note,
+.flash,
+.panel-footnote {
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.form-help:empty {
+  display: none;
+}
+.info-note,
+.panel-footnote,
+.flash {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.panel-footnote,
+.store-panel .info-note {
+  padding: 20px var(--pad);
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.info-note .icon,
+.panel-footnote .icon,
+.flash .icon {
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+}
+.flash {
+  color: var(--ink);
+  padding: 18px 20px;
+  margin-bottom: 24px;
+  background: var(--surface-raised);
+}
+.field-error,
+.flash.error,
+[aria-invalid="true"] {
+  color: var(--error);
+}
+.field-error ul {
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+}
+
+/* Пустые состояния объясняют пользователю, какие данные нужно добавить сначала. */
+.empty:not(td) {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 64px var(--pad, 0px);
+  text-align: center;
+  text-wrap: balance;
+}
+.empty > .icon {
+  width: 34px;
+  height: 34px;
+}
+.empty p {
+  max-width: 540px;
+  color: var(--muted);
+}
+.empty.compact {
+  padding-block: 36px;
+}
+.empty-actions,
+.download-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+.empty-actions {
+  justify-content: center;
+  gap: 28px;
+}
+
+/* Панель выбора корзины и двух дат на страницах сравнения и динамики. */
+.filters {
+  display: grid;
+  grid-template-columns:
+    minmax(160px, 1fr) minmax(160px, 0.55fr) auto minmax(160px, 0.55fr)
+    auto;
+  gap: var(--space);
+  align-items: end;
+  margin-bottom: 48px;
+}
+.filters label > span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.date-arrow {
+  margin: 0 -12px 12px;
+  color: var(--muted);
+}
+
+/* Итоги: минимальная полная корзина, экономия и изменение стоимости. */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--border);
+  padding: 36px 0;
+  margin-bottom: 56px;
+}
+.stat-card {
+  min-width: 0;
+  padding-inline: var(--space);
+  overflow-wrap: anywhere;
+}
+.stat-card + .stat-card {
+  border-left: 1px solid var(--border);
+}
+.stat-card:first-child {
+  padding-left: 0;
+}
+.stat-card:last-child {
+  padding-right: 0;
+}
+.stat-value {
+  margin: 14px 0 10px;
+  font-size: clamp(30px, 3.2vw, 44px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.stat-value small {
+  color: var(--ink);
+  font-size: 0.75em;
+}
+.change-badge {
+  display: inline-block;
+  color: var(--body);
+  font-size: 16px;
+  vertical-align: middle;
+  margin-left: 8px;
+}
+.stat-bottom {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Контейнер canvas задаёт высоту графика. Chart.js подстраивается под его ширину. */
+.chart-container {
+  position: relative;
+  height: 280px;
+  margin-inline: var(--pad);
+}
+.chart-container.line-chart {
+  height: clamp(320px, 34vw, 430px);
+  margin-bottom: 24px;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 24px;
+  padding: 24px var(--pad) var(--pad);
+  font-size: 12px;
+  color: var(--body);
+}
+.chart-legend span {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.legend-key {
+  width: 10px;
+  height: 10px;
+  background: var(--chart-other);
+}
+.legend-key.best {
+  background: var(--chart-full);
+}
+.legend-key.partial {
+  background: var(--chart-missing);
+}
+
+/* Номер места получают только полные корзины. Подпись объясняет пропуски независимо от оттенка. */
+.store-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: baseline;
+  padding: 20px 0;
+  margin-inline: var(--pad);
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.store-rank {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.store-total {
+  text-align: right;
+}
+.store-total strong {
+  font-size: 18px;
+}
+.store-row small {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.good,
+.winner .store-rank {
+  color: var(--ink);
+}
+.good .icon {
+  height: 16px;
+  width: 16px;
+  vertical-align: -3px;
+}
+.warning,
+.partial-total,
+.missing-price {
+  color: var(--muted);
+}
+
+/* Таблицы прокручиваются внутри контейнера на узком экране, сохраняя читаемые колонки. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 18px 16px;
+  border-top: 1px solid var(--border);
+}
+:is(th, td):first-child {
+  padding-left: var(--pad);
+}
+:is(th, td):last-child {
+  padding-right: var(--pad);
+}
+th {
+  background: var(--surface-raised);
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+td,
+th {
+  max-width: 360px;
+  overflow-wrap: break-word;
+}
+table .number {
+  text-align: right;
+  white-space: nowrap;
+}
+td small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+tbody tr:hover {
+  background: var(--surface-raised);
+}
+tfoot td {
+  border-top: 1px solid var(--underline);
+  color: var(--ink);
+  padding-block: 24px;
+  font-size: 16px;
+}
+.best-column {
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.table-best {
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--ink);
+  font-size: 10px;
+}
+.partial-total,
+.missing-price {
+  font-size: 13px;
+}
+.history-table table {
+  min-width: 670px;
+}
+.history-table td:last-child {
+  width: 1%;
+}
+.history-table td {
+  padding-block: 10px;
+}
+.history-table td.empty {
+  padding-block: 32px;
+}
+
+/* Корзины: список слева и состав с тремя магазинами справа. */
+.basket-layout {
+  grid-template-columns: minmax(270px, 0.34fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.basket-layout .panel {
+  --pad: 24px;
+}
+.basket-list {
+  border-bottom: 1px solid var(--border);
+  padding: 0 var(--pad) var(--pad);
+  font-size: 15px;
+}
+.basket-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--border);
+}
+.basket-choice .icon:last-child {
+  margin-left: auto;
+  opacity: 0;
+}
+.basket-choice:is(.selected, :hover) {
+  color: var(--ink);
+}
+.basket-choice:is(.selected, :hover) .icon:last-child {
+  opacity: 1;
+}
+.basket-layout .btn {
+  padding-inline: 16px;
+  letter-spacing: 1.4px;
+}
+.basket-receipt + .stack-form {
+  border-top: 1px solid var(--border);
+}
+
+/* Поля даты и запасная кнопка загрузки цен при недоступности автоматического обновления. */
+.receipt-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 0 var(--pad) 24px;
+}
+.receipt-controls .form-help {
+  flex: 1 1 260px;
+}
+.receipt-controls label {
+  width: 164px;
+}
+.receipt-status,
+.receipt-errors {
+  padding: 0 var(--pad) 16px;
+}
+.basket-receipt[data-live="true"] .receipt-apply {
+  display: none;
+}
+.basket-receipt:is([aria-busy="true"], [data-state="error"])
+  [data-quote-value] {
+  opacity: 0.45;
+}
+.basket-receipt[data-state="error"] .receipt-status {
+  color: var(--error);
+}
+
+/* Колонки чека: продукт, количество, три магазина и действия над позицией. */
+.receipt-table {
+  min-width: 752px;
+  font-size: 14px;
+}
+.receipt-table :is(td, th) {
+  padding-inline: 10px;
+}
+.receipt-table :is(td, th):first-child {
+  padding-left: var(--pad);
+}
+.receipt-table :is(td, th):last-child {
+  padding-right: var(--pad);
+}
+.receipt-table th {
+  vertical-align: bottom;
+  letter-spacing: 0.9px;
+  font-size: 10px;
+}
+.receipt-store-heading {
+  width: 19%;
+}
+.receipt-store-heading label {
+  font-size: 10px;
+}
+.receipt-store-heading select {
+  font-size: 14px;
+  max-width: 154px;
+}
+.receipt-product {
+  min-width: 118px;
+  overflow-wrap: anywhere;
+}
+.receipt-table td:nth-child(2) {
+  white-space: nowrap;
+}
+.receipt-table td small {
+  font-size: 12px;
+}
+.receipt-cell {
+  vertical-align: middle;
+}
+.receipt-equation {
+  display: block;
+  white-space: nowrap;
+}
+.receipt-line-total {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+}
+.receipt-store-total {
+  vertical-align: top;
+}
+/* Светлая или тёмная заливка и подчёркивание показывают минимум в каждой строке. */
+.receipt-minimum {
+  background: var(--highlight);
+}
+.receipt-minimum .receipt-line-total {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.receipt-mixed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--pad);
+  background: var(--surface-raised);
+  border-top: 1px solid var(--border);
+}
+.receipt-mixed p {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.receipt-mixed-total {
+  color: var(--ink);
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Раздел переноса: сводка, экспорт, импорт и примеры форматов. */
+.transfer-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: var(--section);
+  border-top: 1px solid var(--border);
+}
+.transfer-summary > div {
+  padding: 24px 12px 24px 0;
+  border-bottom: 1px solid var(--border);
+}
+.transfer-summary strong {
+  display: block;
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+}
+.transfer-summary span {
+  display: block;
+  margin-top: 6px;
+}
+.download-buttons {
+  gap: 12px;
+}
+.download-buttons .btn {
+  padding-inline: 18px;
+  letter-spacing: 1.4px;
+}
+#examples {
+  scroll-margin-block-start: 24px;
+}
+
+/* Подтверждение очистки. Красный зарезервирован для опасной операции и ошибок ввода. */
+.reset-description {
+  padding: 0 var(--pad) var(--pad);
+}
+.reset-dialog {
+  width: min(520px, 100% - 32px);
+  padding: clamp(20px, 4vw, 40px);
+  background: var(--surface);
+  color: var(--body);
+  border: 1px solid var(--underline);
+  overflow-wrap: anywhere;
+}
+.reset-dialog::backdrop {
+  background: rgb(0 0 0 / 80%);
+}
+.reset-dialog p {
+  margin-top: 16px;
+  font-size: 14px;
+}
+.reset-warning-icon {
+  margin-bottom: 16px;
+  color: var(--error);
+}
+.reset-status {
+  color: var(--ink);
+}
+.reset-file-note {
+  color: var(--muted);
+}
+.reset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 28px;
+}
+.reset-actions .btn {
+  flex: 1 1 140px;
+}
+/* Первые три секунды кнопка серая. Готовность подтверждения меняет reset.js. */
+.reset-delete:disabled::before {
+  display: none;
+}
+.reset-delete:disabled {
+  box-shadow: none;
+  background: var(--disabled);
+  border-color: var(--disabled);
+  color: var(--white);
+  opacity: 1;
+}
+.reset-delete:enabled,
+.reset-delete:enabled:hover {
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: var(--black);
+}
+
+/* Ноутбук и планшет: сетки перестраиваются до того, как поля станут слишком узкими. */
+@media (max-width: 1160px) {
+  .basket-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .basket-layout > .panel:first-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .basket-layout .basket-list {
+    grid-column: 1;
+    border: 0;
+  }
+  .basket-layout > .panel:first-child .stack-form {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    border-left: 1px solid var(--border);
+  }
+  .filters {
+    gap: 24px;
+  }
+  .stat-card {
+    padding-inline: 24px;
+  }
+  .store-row {
+    gap: 10px;
+  }
+}
+@media (max-width: 980px) {
+  .analysis-grid,
+  .manage-grid,
+  .price-forms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalog-forms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+  .filters .basket-filter,
+  .filters .btn {
+    grid-column: 1 / -1;
+  }
+  .filters .btn {
+    justify-self: start;
+  }
+  .date-arrow {
+    display: none;
+  }
+  .transfer-summary span {
+    letter-spacing: 1px;
+  }
+}
+/* Телефон: таблицы разрешено прокручивать, поля и действия остаются внутри окна. */
+@media (max-width: 767px) {
+  h1 {
+    font-size: clamp(26px, 6vw, 34px);
+    letter-spacing: 1.8px;
+  }
+  .page-heading p {
+    font-size: 15px;
+  }
+  .catalog-forms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .basket-layout > .panel:first-child {
+    display: block;
+  }
+  .basket-layout > .panel:first-child .stack-form {
+    border: 0;
+    border-top: 1px solid var(--border);
+  }
+  .basket-layout .panel {
+    --pad: 20px;
+  }
+  .stack-form {
+    gap: 18px;
+  }
+  .form-row,
+  .inline-filters {
+    gap: 16px;
+  }
+  .inline-filters {
+    flex-wrap: wrap;
+  }
+  .inline-filters select {
+    flex-basis: 180px;
+  }
+  .inline-filters .btn {
+    width: 100%;
+  }
+  .filters {
+    gap: 18px;
+    margin-bottom: 32px;
+  }
+  .filters .btn {
+    width: 100%;
+  }
+  .filters label > span {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+  }
+  .stats-grid {
+    grid-template-columns: 1fr;
+    padding: 0;
+    margin-bottom: 36px;
+  }
+  .stat-card {
+    padding: 24px 0;
+  }
+  .stat-card + .stat-card {
+    border: 0;
+    border-top: 1px solid var(--border);
+  }
+  .stat-value {
+    margin: 8px 0;
+    font-size: 32px;
+  }
+  .transfer-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .transfer-summary strong {
+    font-size: 26px;
+  }
+  .transfer-summary > div {
+    padding-block: 16px;
+  }
+  .chart-container {
+    height: 236px;
+    margin-inline: 12px;
+  }
+  .chart-container.line-chart {
+    height: 310px;
+  }
+  .chart-legend {
+    justify-content: flex-start;
+  }
+  .empty:not(td) {
+    padding-block: 32px;
+  }
+  .empty-actions {
+    gap: 20px;
+  }
+  .detail-panel table {
+    min-width: 540px;
+  }
+  .history-table table {
+    min-width: 650px;
+  }
+}
+@media (max-width: 540px) {
+  .btn {
+    padding: 12px 16px;
+    letter-spacing: 1.4px;
+  }
+  .stack-form > .btn,
+  .download-buttons,
+  .download-buttons .btn,
+  .reset-open {
+    width: 100%;
+  }
+  .form-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .form-row .unit-field {
+    flex-basis: auto;
+  }
+  .store-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .store-rank {
+    display: none;
+  }
+  .store-total strong {
+    font-size: 16px;
+  }
+  .stat-bottom {
+    font-size: 13px;
+  }
+}
+@media (max-width: 374px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .store-total strong {
+    font-size: 14px;
+  }
+}
+/* Учитываем системное предпочтение уменьшенной анимации. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}
