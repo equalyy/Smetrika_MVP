@@ -31,13 +31,15 @@ def post(client, route, **fields):
 def test_vercel_entrypoint_and_demo(monkeypatch, tmp_path):
     assert isinstance(app, Flask)
     monkeypatch.setenv("BASKET_DATABASE", str(tmp_path / "never-created.sqlite3"))
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "1234abcd" * 5)
     client = online(monkeypatch).test_client()
     page = client.get("/")
     assert not list(tmp_path.iterdir())
     assert page.status_code == 200 and "Только просмотр" in page.text
     assert "1\u202f819,00" in page.text
     assert "no-store" in page.headers["Cache-Control"]
-    assert client.get("/health").json["mode"] == "demo"
+    health = client.get("/health").json
+    assert health == {"application": "smetrika", "mode": "demo", "revision": "1234abc"}
     assert client.get("/static/images/smetrika-hero.webp").status_code == 200
     assert client.get("/dynamics").status_code == 200
     assert len(json.loads(client.get("/transfer/export/json").data)["prices"]) == 145

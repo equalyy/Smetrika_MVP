@@ -318,6 +318,8 @@ def create_app(test_config=None):
         if app.config.get("ONLINE"):
             return {
                 "application": "smetrika",
+                # Короткий номер коммита помогает сверить сборку Vercel с GitHub.
+                "revision": os.getenv("VERCEL_GIT_COMMIT_SHA", "")[:7] or None,
                 "mode": "demo" if app.config["DEMO_ONLY"] else "online",
             }
         return {
