@@ -4,6 +4,13 @@
  */
 "use strict";
 
+// В режиме просмотра оставляем фильтры и скачивание. Сервер отдельно запрещает запись.
+if (document.body.hasAttribute("data-view-only")) {
+  for (const form of document.querySelectorAll('form[method="post"]')) {
+    for (const field of form.elements) field.disabled = true;
+  }
+}
+
 // На кнопках блик следует за указателем. Один обработчик работает и для обновляемых строк чека.
 const showReflection = window.matchMedia(
   "(hover: hover) and (prefers-reduced-motion: no-preference)",

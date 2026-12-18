@@ -47,7 +47,7 @@
             <div class="panel-heading">
                 <div>
                     <h2>Импорт из файла</h2>
-                    <p>CSV, XLSX или JSON · до 10 МБ и 50 000 записей</p>
+                    <p>CSV, XLSX или JSON · до {{ config.MAX_CONTENT_LENGTH // 1048576 }} МБ и 50 000 записей</p>
                 </div>
                 {{ icon("plus") }}
             </div>
@@ -126,9 +126,9 @@
         <div class="panel-heading">
             <div>
                 <h2>Очистка приложения</h2>
-                <p>Удаление всех записей из текущей базы SQLite</p>
+                <p>{{ "Удаление записей только для этого браузера" if config.ONLINE else "Удаление всех записей из текущей базы SQLite" }}</p>
             </div>
-            <button type="button" id="reset-open" class="btn reset-open">{{ icon("trash") }} Очистить все данные</button>
+            <button type="button" {% if config.DEMO_ONLY %}disabled{% endif %} id="reset-open" class="btn reset-open">{{ icon("trash") }} Очистить все данные</button>
         </div>
         <p class="form-help reset-description">
             Будут удалены все продукты, магазины, корзины, их состав, история цен, заявки и ручные курсы. Для переноса данных перед очисткой скачайте экспорт.

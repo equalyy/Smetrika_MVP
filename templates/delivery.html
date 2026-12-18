@@ -5,11 +5,16 @@
     <div class="page-heading">
         <div>
             <h1>Доставка</h1>
-            <p>Сохраните состав, адрес и стоимость в одной локальной заявке.</p>
+            <p>Состав корзины, адрес и стоимость в одной заявке.</p>
         </div>
     </div>
     <div class="info-note commerce-notice">
-        {{ icon("info") }} MVP: заявка сохраняется на вашем компьютере. Оплаты, отправки в магазин и вызова курьера нет. Для разных магазинов создавайте отдельные заявки.
+        {{ icon("info") }}
+        {% if config.ONLINE %}
+            Для проверки используйте вымышленные имя, телефон и адрес. Оплата и отправка в магазин не предусмотрены.
+        {% else %}
+            Заявка сохраняется на вашем компьютере. Оплаты, отправки в магазин и вызова курьера нет. Для разных магазинов создавайте отдельные заявки.
+        {% endif %}
     </div>
     <section class="panel">
         <div class="panel-heading">
@@ -60,11 +65,11 @@
                 <div class="panel-heading">
                     <div>
                         <h2>Получатель и адрес</h2>
-                        <p>Контакты сохраняются только в вашей локальной базе.</p>
+                        <p>{{ "Сохранённые заявки хранятся в облаке." if config.ONLINE else "Контакты сохраняются только в вашей локальной базе." }}</p>
                     </div>
                 </div>
                 {# Скрытые суммы отсутствуют: сервер пересчитывает цену и проверяет подписанный снимок. #}
-                <form method="post"
+                <form method="post" {% if config.ONLINE %}autocomplete="off"{% endif %}
                       class="stack-form"
                       id="delivery-form"
                       data-subtotal-cents="{{ quote.subtotal_cents }}"
@@ -81,7 +86,7 @@
                                required
                                minlength="2"
                                maxlength="100"
-                               autocomplete="name"
+                               autocomplete="{{ 'off' if config.ONLINE else 'name' }}"
                                value="{{ request.form.get('recipient', '') }}">
                     </label>
                     {% if errors.get('recipient') %}<p class="field-error" role="alert">{{ errors.recipient }}</p>{% endif %}
@@ -91,13 +96,13 @@
                                type="tel"
                                required
                                maxlength="32"
-                               autocomplete="tel"
+                               autocomplete="{{ 'off' if config.ONLINE else 'tel' }}"
                                placeholder="+7 (999) 123-45-67"
                                value="{{ request.form.get('phone', '') }}">
                     </label>
                     {% if errors.get('phone') %}<p class="field-error" role="alert">{{ errors.phone }}</p>{% endif %}
                     <label>
-                        Адрес доставки <span class="required">*</span><textarea name="address" required minlength="5" maxlength="500" rows="3" autocomplete="street-address">{{ request.form.get('address','') }}</textarea>
+                        Адрес доставки <span class="required">*</span><textarea name="address" required minlength="5" maxlength="500" rows="3" autocomplete="{{ 'off' if config.ONLINE else 'street-address' }}">{{ request.form.get('address','') }}</textarea>
                     </label>
                     {% if errors.get('address') %}<p class="field-error" role="alert">{{ errors.address }}</p>{% endif %}
                     <div class="form-row">
@@ -129,7 +134,7 @@
                         Комментарий<textarea name="comment" maxlength="1000" rows="2">{{ request.form.get('comment','') }}</textarea>
                     </label>
                     {% if errors.get('comment') %}<p class="field-error" role="alert">{{ errors.comment }}</p>{% endif %}
-                    <button class="btn btn-primary" type="submit">{{ icon("check") }} Сохранить локальную заявку</button>
+                    <button class="btn btn-primary" type="submit">{{ icon("check") }} {{ "Сохранить заявку" if config.ONLINE else "Сохранить локальную заявку" }}</button>
                 </form>
             </section>
             <section class="panel checkout-summary">

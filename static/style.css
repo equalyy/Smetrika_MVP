@@ -1201,6 +1201,20 @@ tfoot td {
     font-size: 14px;
   }
 }
+/* Небольшое пояснение режима работы под панелью разделов. */
+.cloud-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 32px;
+  color: var(--body);
+  font-size: 14px;
+}
+.cloud-note .icon {
+  margin-top: 2px;
+  flex: none;
+}
+
 /* Учитываем системное предпочтение уменьшенной анимации. */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -82,7 +82,7 @@
                                 <input type="hidden" name="action" value="remove">
                                 <input type="hidden" name="basket_id" value="{{ basket.id }}">
                                 <input type="hidden" name="item_id" value="{{ row.item.id }}">
-                                <button class="icon-button" aria-label="Удалить {{ row.item.name }}">{{ icon("trash") }}</button>
+                                <button {% if config.DEMO_ONLY %}disabled{% endif %} class="icon-button" aria-label="Удалить {{ row.item.name }}">{{ icon("trash") }}</button>
                             </form>
                         </td>
                     </tr>
@@ -137,7 +137,7 @@
         </div>
     {% endif %}
     {# Доставка всегда оформляется из одного магазина; смешанный минимум остаётся сравнением. #}
-    <div class="receipt-delivery-link"><a class="text-link" href="{{ url_for('delivery',basket=basket.id,date=receipt_date) }}">{{ icon('basket') }} Оформить локальную заявку на доставку {{ icon('arrow') }}</a></div>
+    <div class="receipt-delivery-link"><a class="text-link" href="{{ url_for('delivery',basket=basket.id,date=receipt_date) }}">{{ icon('basket') }} {{ "Перейти к доставке" if config.ONLINE else "Оформить локальную заявку на доставку" }} {{ icon('arrow') }}</a></div>
     <div class="panel-footnote">
         {{ icon("clock") }} Последняя цена не позднее {{ receipt_date|day }}. Неполный итог включает позиции с известными ценами.
     </div>

@@ -91,6 +91,8 @@ def register_currency(app, db, money):
     # Выбор применяется до рендеринга, поэтому все денежные элементы запроса согласованы.
     @app.before_request
     def choose_currency():
+        if request.endpoint in (None, "static", "health"):
+            return
         code = session.get("currency", "RUB")
         try:
             rate = configured_rate(db(), code)

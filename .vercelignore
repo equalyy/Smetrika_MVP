@@ -1,0 +1,20 @@
+# В облако попадают только файлы сайта. Базы и настройки остаются на ПК.
+.git/
+.venv*/
+.vercel/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env*
+instance/
+*.sqlite*
+*.db
+*.docx
+*.bat
+*.ps1
+НАЧНИТЕ ЗДЕСЬ.txt
+tests/
+docs/
+examples/
+README.md
+DESIGN.md

@@ -29,6 +29,7 @@ from flask import (
     url_for,
 )
 
+from cloud_storage import online_settings, register_cloud
 from launcher import instance_id, source_version
 from database_migrations import repair_windows_units, normalize_legacy_demo_names
 from currency import chart_amount, configured_rate, current_currency, register_currency
@@ -163,8 +164,9 @@ def create_app(test_config=None):
     )
     if test_config:
         app.config.update(test_config)
-    app.config["SOURCE_VERSION"] = source_version()
-    Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
+    if not app.config.get("ONLINE"):
+        app.config["SOURCE_VERSION"] = source_version()
+        Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
     # Секрет берётся из окружения, а для локального запуска сохраняется в instance/session.key.
     if not app.config["SECRET_KEY"]:
         key_path = ROOT / "instance" / "session.key"
@@ -189,8 +191,8 @@ def create_app(test_config=None):
     app.jinja_env.filters["day"] = lambda value: date.fromisoformat(value).strftime(
         "%d.%m.%Y"
     )
-    app.jinja_env.filters["signed"] = lambda value: ("+" if value > 0 else "") + money(
-        value
+    app.jinja_env.filters["signed"] = lambda value: (
+        ("+" if value > 0 else "") + money(value)
     )
 
     # Открывает одно соединение SQLite на контекст запроса и включает внешние ключи.
@@ -200,6 +202,10 @@ def create_app(test_config=None):
             g.db = sqlite3.connect(app.config["DATABASE"])
             g.db.row_factory = sqlite3.Row
             g.db.execute("PRAGMA foreign_keys=ON")
+            # Для Vercel схема создаётся в памяти заново на каждый запрос.
+            if app.config.get("ONLINE"):
+                g.db.executescript(schema)
+                g.db.executescript(commerce_schema)
         return g.db
 
     # Закрывает соединение SQLite после завершения контекста Flask.
@@ -209,24 +215,31 @@ def create_app(test_config=None):
         if connection is not None:
             connection.close()
 
-    # Создаём отсутствующую схему в UTF-8 и применяем только известные исправления старой базы.
-    with app.app_context():
-        db().executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
-        db().commit()
-        app.config["DATABASE_REPAIR_BACKUP"] = repair_windows_units(
-            db(), app.config["DATABASE"]
-        )
-        app.config["DEMO_NAMES_BACKUP"] = normalize_legacy_demo_names(
-            db(), app.config["DATABASE"]
-        )
-        # Новые таблицы создаются отдельно, не меняя старые цены и существующие ID.
-        db().executescript((ROOT / "commerce_schema.sql").read_text(encoding="utf-8"))
-        db().commit()
+    schema = (ROOT / "schema.sql").read_text(encoding="utf-8")
+    commerce_schema = (ROOT / "commerce_schema.sql").read_text(encoding="utf-8")
+    if app.config.get("ONLINE"):
+        # Готовые графики при первом открытии. После очистки в облаке остаётся
+        # пустой набор, поэтому примеры не появятся повторно сами собой.
+        examples = validate_data(demo_data(), positive_decimal, parse_date)
+        register_cloud(app, db, lambda conn: merge_data(conn, examples, "keep"))
+    else:
+        # Старые локальные базы по-прежнему проверяем перед запуском через BAT.
+        with app.app_context():
+            db().executescript(schema)
+            app.config["DATABASE_REPAIR_BACKUP"] = repair_windows_units(
+                db(), app.config["DATABASE"]
+            )
+            app.config["DEMO_NAMES_BACKUP"] = normalize_legacy_demo_names(
+                db(), app.config["DATABASE"]
+            )
+            db().executescript(commerce_schema)
 
     # Перед запросом создаёт CSRF-токен и сообщает о выполненных исправлениях базы.
     # Для POST сверяет токен формы с сессией, чтобы отклонить постороннюю отправку.
     @app.before_request
     def csrf_protection():
+        if request.endpoint in (None, "static", "health"):
+            return
         if "csrf" not in session:
             session["csrf"] = secrets.token_hex(32)
         if app.config.get("DATABASE_REPAIR_BACKUP") and not session.get(
@@ -302,6 +315,11 @@ def create_app(test_config=None):
     # Так помощник отличает нужный сервер от другой программы или старой версии.
     @app.get("/health")
     def health():
+        if app.config.get("ONLINE"):
+            return {
+                "application": "smetrika",
+                "mode": "demo" if app.config["DEMO_ONLY"] else "online",
+            }
         return {
             "application": "consumer-basket",
             "instance": instance_id(app.config["DATABASE"]),
@@ -640,12 +658,14 @@ def create_app(test_config=None):
             errors=errors,
         ), 422 if errors else 200
 
-    # Показывает понятную ошибку импорта, если размер загрузки превышает 10 МБ.
+    # Показывает текущий предел загрузки для локального и облачного запуска.
     @app.errorhandler(413)
     def file_too_large(error):
         return render_template(
             "transfer.html",
-            errors=["Файл слишком большой. Максимум 10 МБ."],
+            errors=[
+                f"Файл слишком большой. Максимум {app.config['MAX_CONTENT_LENGTH'] // 1048576} МБ."
+            ],
             counts=transfer_counts(),
         ), 413
 
@@ -1006,6 +1026,10 @@ def create_app(test_config=None):
     return app
 
 
-# Прямой запуск файла поднимает сервер только на этом компьютере; порт может задать launcher.py.
+# Vercel импортирует готовый объект app из корня проекта. При запуске через
+# BAT или команду Flask сохраняется работа с локальной папкой instance.
+local_launch = __name__ == "__main__" or os.getenv("FLASK_RUN_FROM_CLI") == "true"
+app = create_app(None if local_launch else online_settings())
+
 if __name__ == "__main__":
-    create_app().run(host="127.0.0.1", port=int(os.environ.get("BASKET_PORT", "5000")))
+    app.run(host="127.0.0.1", port=int(os.environ.get("BASKET_PORT", "5000")))

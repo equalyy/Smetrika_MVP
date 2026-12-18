@@ -118,7 +118,7 @@
         <script defer src="{{ url_for('static',filename='vendor/chart.umd.js') }}"></script>
         <script defer src="{{ url_for('static',filename='app.js') }}"></script>
     </head>
-    <body>
+    <body{% if config.DEMO_ONLY %} data-view-only{% endif %}>
         {# Ссылка появляется при фокусе с клавиатуры и позволяет пропустить повторяющуюся навигацию. #}
         <a class="skip-link" href="#main-content">К содержимому</a>
         <header class="site-header">
@@ -179,6 +179,12 @@
                 </div>
             </div>
             <main class="container" id="main-content">
+                {# У сайта без PostgreSQL доступны только просмотр, фильтры и экспорт. #}
+                {% if config.DEMO_ONLY %}
+                    <p class="cloud-note">{{ icon("info") }}<span>Демо · Только просмотр. Можно менять даты, сравнивать магазины и скачивать примеры.</span></p>
+                {% elif config.ONLINE and nav == 'transfer' %}
+                    <p class="cloud-note">{{ icon("info") }}<span>Записи хранятся в облаке. Доступ привязан к cookie этого браузера. Перед сменой устройства или очисткой cookie скачайте копию. Используйте вымышленные контакты.</span></p>
+                {% endif %}
                 {% if currency.code != 'RUB' %}
                     <p class="rate-caption">
                         <a class="text-link" href="{{ url_for('currencies') }}">Ручной курс</a> · 1 {{ currency.code }} = {{ currency.rate|rate }} ₽
@@ -209,7 +215,13 @@
                     {% endfor %}
                 </div>
                 <div class="footer-note">
-                    <span>Данные хранятся на вашем устройстве.</span>
+                    {% if config.DEMO_ONLY %}
+                        <span>Демонстрация без сохранения изменений.</span>
+                    {% elif config.ONLINE %}
+                        <span>Данные в облаке · Доступ из этого браузера. <a class="text-link" href="{{ url_for('transfer') }}">Скачать копию</a></span>
+                    {% else %}
+                        <span>Данные хранятся на вашем устройстве.</span>
+                    {% endif %}
                     <span>Учебный проект. Демонстрационные магазины и цены вымышлены.</span>
                 </div>
                 <a class="brand-wordmark" href="{{ url_for('comparison') }}">Сметрика</a>

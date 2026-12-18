@@ -6,3 +6,6 @@ __pycache__/
 instance/
 *.sqlite3
 .env
+# Ключи Vercel и локальные настройки публикации
+.vercel/
+.env.*
